@@ -12,12 +12,14 @@ A quiet, paper-and-ink study site for two MHR Physiology MCQ banks:
 ## What it does
 
 - **Chapter practice** — work through one chapter at a time, with the answer checked immediately.
+- **Explanations for every question** — a plain-language note on why the key is correct and why the other options are wrong.
 - **Mixed practice** — 20 questions drawn from every chapter in a bank.
 - **Full-bank practice** — all questions in one run.
 - **Answer review** — filter the result by incorrect, unanswered, or correct questions.
 - **Retry the misses** — start a new set containing only the questions you did not get right.
 - **Review mode** — browse a chapter with the key shown, search question text, hide answers, and reveal them one by one.
 - **Progress** — best and last scores per chapter, question mastery, and attempts are saved in the browser.
+- **Dark by default** — a warm, low-glare dark theme with a light-mode toggle in the header. The choice is remembered.
 - **Keyboard support** — `A`–`F` to choose, `Enter` to check/continue, arrow keys to move.
 
 No account, no server, no build step. The whole site is plain HTML, CSS, and JavaScript.
@@ -49,7 +51,7 @@ Questions marked **★ Past exam** were flagged in the source bank. Two question
 
 ## Data
 
-The question data lives in `assets/data.js`, generated from the two source PDFs. Each question keeps its source number so it can be checked against the printed bank.
+The question data lives in `assets/data.js`, generated from the two source PDFs. Each question keeps its source number so it can be checked against the printed bank. The short explanations live in `assets/explanations.js`; they were written for this site and are not part of the original PDFs.
 
 ## Credits
 

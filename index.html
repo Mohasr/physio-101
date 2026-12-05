@@ -1,13 +1,23 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Physio 101 — Autonomic &amp; Blood MCQ Practice</title>
-  <meta name="description" content="Practise 421 physiology MCQs from the Autonomic and Blood MCQ banks, chapter by chapter, with instant feedback and score tracking.">
-  <meta name="theme-color" content="#f6f1e6">
+  <title>Physio 101 â€” Autonomic &amp; Blood MCQ Practice</title>
+  <meta name="description" content="Practise 421 physiology MCQs from the Autonomic and Blood MCQ banks, chapter by chapter, with instant feedback, explanations and score tracking.">
+  <meta name="theme-color" content="#131518" id="meta-theme">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/styles.css">
+  <link rel="stylesheet" href="assets/styles.css?v=3">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('physio101.theme');
+        document.documentElement.setAttribute('data-theme', saved === 'light' ? 'light' : 'dark');
+      } catch (error) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#app">Skip to content</a>
@@ -19,12 +29,25 @@
         <span class="brand-seal"><span>P</span><small>101</small></span>
         <span class="brand-name">Physio 101<small>MCQ study companion</small></span>
       </a>
-      <nav class="site-nav" aria-label="Main navigation">
-        <a href="#/" data-nav="home">Home</a>
-        <a href="#/bank/auto" data-nav="auto">Autonomic</a>
-        <a href="#/bank/blood" data-nav="blood">Blood</a>
-        <a href="#/progress" data-nav="progress">Progress</a>
-      </nav>
+      <div class="header-tools">
+        <nav class="site-nav" aria-label="Main navigation">
+          <a href="#/" data-nav="home">Home</a>
+          <a href="#/bank/auto" data-nav="auto">Autonomic</a>
+          <a href="#/bank/blood" data-nav="blood">Blood</a>
+          <a href="#/progress" data-nav="progress">Progress</a>
+        </nav>
+        <button type="button" class="theme-toggle" data-action="toggle-theme" aria-label="Switch to light mode">
+          <svg class="theme-icon theme-icon--sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <circle cx="12" cy="12" r="4.2"></circle>
+            <path d="M12 2.4v2.2M12 19.4v2.2M21.6 12h-2.2M4.6 12H2.4M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6M18.8 18.8l-1.6-1.6M6.8 6.8 5.2 5.2"></path>
+          </svg>
+          <svg class="theme-icon theme-icon--moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M20.2 14.4A8.4 8.4 0 0 1 9.6 3.8 8.4 8.4 0 1 0 20.2 14.4Z"></path>
+          </svg>
+          <span class="theme-label theme-label--light">Light</span>
+          <span class="theme-label theme-label--dark">Dark</span>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -33,22 +56,23 @@
   <footer class="site-footer">
     <div class="site-footer__inner">
       <div class="site-footer__brand">
-        <span class="footer-mark">P·101</span>
+        <span class="footer-mark">Pآ·101</span>
         <p>A quiet place to revise physiology.</p>
       </div>
       <p class="site-footer__note">
         Questions and printed answer keys are from the MHR Physiology MCQ banks
         (<em>Autonomic</em> and <em>Blood</em>). This is an unofficial study aid.
         A few keys and option texts were clarified against standard physiology;
-        those questions carry an editor’s note.
+        those questions carry an editorâ€™s note.
       </p>
-      <p class="site-footer__fine">Made for studying, not for copying. · <a href="https://github.com/Mohasr/physio-101" target="_blank" rel="noopener">Source on GitHub</a></p>
+      <p class="site-footer__fine">Made for studying, not for copying. آ· <a href="https://github.com/Mohasr/physio-101" target="_blank" rel="noopener">Source on GitHub</a></p>
     </div>
   </footer>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="assets/data.js"></script>
-  <script src="assets/app.js"></script>
+  <script src="assets/data.js?v=3"></script>
+  <script src="assets/explanations.js?v=3"></script>
+  <script src="assets/app.js?v=3"></script>
 </body>
 </html>

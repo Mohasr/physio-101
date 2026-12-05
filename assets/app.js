@@ -8,9 +8,11 @@
   var DATA = window.PHYSIO_DATA;
   if (!DATA || !Array.isArray(DATA.banks)) return;
 
+  var EXPL = window.PHYSIO_EXPLANATIONS || {};
   var APP = document.getElementById('app');
   var STORE_KEY = 'physio101.progress.v1';
   var QUIZ_KEY = 'physio101.quiz.v1';
+  var THEME_KEY = 'physio101.theme';
 
   var BANKS = {};
   var Q = {};
@@ -29,6 +31,7 @@
     search: '',
     hideAnswers: false,
     revealed: new Set(),
+    explanationOpen: new Set(),
     toastTimer: null
   };
 
@@ -192,6 +195,70 @@
 
   function setTitle(title) {
     document.title = title + ' · Physio 101';
+  }
+
+  function currentTheme() {
+    return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+  }
+
+  function updateThemeUI() {
+    var dark = currentTheme() === 'dark';
+    var meta = document.getElementById('meta-theme');
+    if (meta) meta.setAttribute('content', dark ? '#131518' : '#f6f1e6');
+    var button = document.querySelector('[data-action="toggle-theme"]');
+    if (button) {
+      var label = dark ? 'Switch to light mode' : 'Switch to dark mode';
+      button.setAttribute('aria-label', label);
+      button.setAttribute('title', label);
+    }
+  }
+
+  function setTheme(theme) {
+    var next = theme === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem(THEME_KEY, next); } catch (err) { /* storage unavailable */ }
+    updateThemeUI();
+  }
+
+  function toggleTheme() {
+    setTheme(currentTheme() === 'dark' ? 'light' : 'dark');
+  }
+
+  function explanationBlock(q) {
+    var explanation = EXPL[q.id];
+    if (!explanation || !explanation.why || !explanation.wrong) return '';
+    var open = state.explanationOpen.has(q.id);
+    var panelId = 'explanation-' + q.id;
+    return '<div class="explain-wrap">' +
+      '<button type="button" class="explain-toggle" data-action="toggle-explanation" data-id="' + q.id + '" aria-expanded="' + open + '" aria-controls="' + panelId + '">' +
+        '<span class="explain-sign">' + (open ? '−' : '+') + '</span>' +
+        '<span>' + (open ? 'Hide explanation' : 'Explanation') + '</span>' +
+      '</button>' +
+      (open ? '<div class="explanation-panel" id="' + panelId + '">' +
+        '<p><span class="exp-label">Why ' + q.answer + ' is correct</span>' + esc(explanation.why) + '</p>' +
+        '<p><span class="exp-label">Why the others are wrong</span>' + esc(explanation.wrong) + '</p>' +
+      '</div>' : '') +
+    '</div>';
+  }
+
+  function toggleExplanation(id) {
+    if (!id) return;
+    if (state.explanationOpen.has(id)) state.explanationOpen.delete(id);
+    else state.explanationOpen.add(id);
+
+    if (state.view === 'quiz' && state.quiz) {
+      renderQuiz(BANKS[state.quiz.bankId], state.quiz, { keepScroll: true });
+      return;
+    }
+    if (state.view === 'results' && state.quiz) {
+      var y = window.scrollY;
+      renderResults(BANKS[state.quiz.bankId], state.quiz);
+      window.scrollTo(0, y);
+      return;
+    }
+    if (state.view === 'browse') {
+      refreshBrowseList();
+    }
   }
 
   function paint(html, scroll) {
@@ -364,6 +431,7 @@
     };
 
     state.quiz = quiz;
+    state.explanationOpen = new Set();
     saveQuizStore();
 
     progress.last = {
@@ -552,7 +620,7 @@
         '<a class="bank-card ' + brandAccent(bank) + '" href="#/bank/' + bank.id + '">' +
           '<div class="bank-card__top">' +
             '<span class="bank-kicker">' + esc(bank.kicker) + ' · ' + esc(bank.source) + '</span>' +
-            '<span class="bank-glyph" aria-hidden="true">' + (bank.id === 'auto' ? 'A' : 'B') + '</span>' +
+            '<span class="bank-glyph" aria-hidden="true">' + (bank.id === 'auto' ? 'I' : 'II') + '</span>' +
           '</div>' +
           '<h2>' + esc(bank.title) + '</h2>' +
           '<p class="bank-card__desc">' + esc(bank.subtitle) + '</p>' +
@@ -579,7 +647,7 @@
             '<p class="eyebrow">Physiology · MCQ practice</p>' +
             '<h1>Read. Answer. <em>Know.</em></h1>' +
             '<p class="hero-arabic" dir="rtl">بنك أسئلة الفسيولوجي — ذاكر، جاوب، واعرف نتيجتك.</p>' +
-            '<p class="hero-lede">Two MHR Physiology banks, arranged chapter by chapter. Work through the questions, check each answer as you go, and keep a quiet record of what you have mastered.</p>' +
+            '<p class="hero-lede">Two MHR Physiology banks, arranged chapter by chapter. Work through the questions, check each answer, open a plain-language explanation, and keep a quiet record of what you have mastered.</p>' +
             '<div class="hero-stats">' +
               '<div class="hero-stat"><strong>' + totalQ + '</strong><span>Questions</span></div>' +
               '<div class="hero-stat"><strong>' + totalChapters() + '</strong><span>Chapters</span></div>' +
@@ -593,8 +661,9 @@
             '<div class="glance-row"><span>Question banks</span><strong>2</strong></div>' +
             '<div class="glance-row"><span>Questions</span><strong>' + totalQ + '</strong></div>' +
             '<div class="glance-row"><span>Chapters</span><strong>' + totalChapters() + '</strong></div>' +
+            '<div class="glance-row"><span>Explanations</span><strong>' + totalQ + '</strong></div>' +
             '<div class="glance-row"><span>Editor’s notes</span><strong>4</strong></div>' +
-            '<p class="glance-note">Answers are checked instantly. Progress is saved in this browser — no account, no timer, no pressure.</p>' +
+            '<p class="glance-note">Answers are checked instantly, with a short explanation for every question. Progress is saved in this browser — no account, no timer, no pressure.</p>' +
           '</aside>' +
         '</section>' +
       '</div>' +
@@ -611,7 +680,7 @@
           '</div>' +
           '<div class="steps">' +
             '<div class="step"><span class="step-num">I</span><h3>Choose a chapter</h3><p>Start with a single chapter, or take a mixed set of twenty questions from across the bank.</p></div>' +
-            '<div class="step"><span class="step-num">II</span><h3>Answer and check</h3><p>Select an option and check it straight away. The correct answer is shown with the source key.</p></div>' +
+            '<div class="step"><span class="step-num">II</span><h3>Answer and check</h3><p>Select an option and check it straight away. Then open <em>Explanation</em> to see why the key is right and the other options are wrong.</p></div>' +
             '<div class="step"><span class="step-num">III</span><h3>Review the misses</h3><p>Finish the set, read the answer review, then retry only the questions you missed.</p></div>' +
           '</div>' +
         '</div>' +
@@ -678,7 +747,7 @@
           '<div class="wrap">' +
             '<div class="page-head__inner">' +
               '<div class="page-head__main">' +
-                '<div class="breadcrumb"><a href="#/">Home</a><span>/</span><span>' + esc(bank.shortTitle) + '</span></div>' +
+                '<div class="breadcrumb"><a href="#/">Home</a><span class="sep">/</span><span>' + esc(bank.shortTitle) + '</span></div>' +
                 '<p class="eyebrow">' + esc(bank.kicker) + '</p>' +
                 '<h1>' + esc(bank.title) + '</h1>' +
                 '<p class="page-head__desc">' + esc(bank.subtitle) + '</p>' +
@@ -768,7 +837,7 @@
     var correctText = shownAnswer(q, q.answer);
     var selectedText = a.selected ? shownAnswer(q, a.selected) : '';
     var html = '<div class="feedback' + (isCorrect ? '' : ' is-wrong') + '" role="status">' +
-      '<h3>' + (isCorrect ? 'Correct' : 'Not quite') + '</h3>';
+      '<div class="feedback-title">' + (isCorrect ? 'Correct' : 'Not quite') + '</div>';
     if (isCorrect) {
       html += '<p><strong>' + q.answer + '.</strong> ' + esc(correctText) + '</p>';
     } else {
@@ -840,6 +909,7 @@
             '<h1 class="question-text" id="question-text">' + esc(q.question) + '</h1>' +
             '<div class="options" role="group" aria-labelledby="question-text">' + optionsHtml + '</div>' +
             renderFeedback(q, a) +
+            (a.checked ? explanationBlock(q) : '') +
             '<div class="quiz-actions">' +
               '<button type="button" class="btn btn--ghost btn-prev" data-action="prev"' + (index === 0 ? ' disabled' : '') + '>← Previous</button>' +
               '<span class="hint"><kbd>A</kbd>–<kbd>F</kbd> choose · <kbd>Enter</kbd> ' + (a.checked ? 'next' : 'check') + '</span>' +
@@ -904,6 +974,7 @@
         '<h3>' + esc(q.question) + '</h3>' +
         '<ul class="review-options">' + opts + '</ul>' +
         (q.keyNote ? '<p class="review-note"><b>Editor’s note</b> ' + esc(q.keyNote) + '</p>' : '') +
+        explanationBlock(q) +
       '</article>';
   }
 
@@ -950,7 +1021,7 @@
       '<div class="' + brandAccent(bank) + '">' +
         '<div class="result-wrap">' +
           '<div class="result-card">' +
-            '<p class="result-kicker">' + esc(bank.shortTitle) + ' · ' + esc(quiz.label) + '</p>' +
+            '<h1 class="result-kicker">' + esc(bank.shortTitle) + ' · ' + esc(quiz.label) + '</h1>' +
             '<div class="result-score"><strong>' + result.correct + '</strong><span>/ ' + result.total + '</span></div>' +
             '<p class="result-percent">' + result.percent + '% correct</p>' +
             '<p class="result-verdict">' + verdictFor(result.percent) + '</p>' +
@@ -1023,6 +1094,7 @@
         '<ul class="review-options">' + opts + '</ul>' +
         footer +
         (q.keyNote ? '<p class="review-note"><b>Editor’s note</b> ' + esc(q.keyNote) + '</p>' : '') +
+        explanationBlock(q) +
       '</article>';
   }
 
@@ -1092,7 +1164,7 @@
           '<div class="wrap">' +
             '<div class="page-head__inner">' +
               '<div class="page-head__main">' +
-                '<div class="breadcrumb"><a href="#/">Home</a><span>/</span><a href="#/bank/' + bank.id + '">' + esc(bank.shortTitle) + '</a><span>/</span><span>Review</span></div>' +
+                '<div class="breadcrumb"><a href="#/">Home</a><span class="sep">/</span><a href="#/bank/' + bank.id + '">' + esc(bank.shortTitle) + '</a><span class="sep">/</span><span>Review</span></div>' +
                 '<p class="eyebrow">' + (chapter ? 'Chapter ' + pad2(chapter.index) + ' · Review' : 'Complete bank · Review') + '</p>' +
                 '<h1>' + esc(pageTitle) + '</h1>' +
                 '<p class="page-head__desc">' + esc(pageDesc) + '</p>' +
@@ -1160,7 +1232,7 @@
     return '<section class="progress-block ' + brandAccent(bank) + '">' +
       '<div class="progress-block__head"><h2>' + esc(bank.title) + '</h2><span>' + bankMastered(bank) + ' of ' + bank.count + ' mastered</span></div>' +
       '<table class="score-table">' +
-        '<thead><tr><th>Chapter</th><th>Questions</th><th>Best</th><th>Last</th><th>Attempts</th><th></th></tr></thead>' +
+        '<thead><tr><th scope="col">Chapter</th><th scope="col">Questions</th><th scope="col">Best</th><th scope="col">Last</th><th scope="col">Attempts</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>' +
         '<tbody>' + bankRow + rows + '</tbody>' +
       '</table>' +
     '</section>';
@@ -1180,7 +1252,7 @@
         '<div class="wrap">' +
           '<div class="page-head__inner">' +
             '<div class="page-head__main">' +
-              '<div class="breadcrumb"><a href="#/">Home</a><span>/</span><span>Progress</span></div>' +
+              '<div class="breadcrumb"><a href="#/">Home</a><span class="sep">/</span><span>Progress</span></div>' +
               '<p class="eyebrow">Your ledger</p>' +
               '<h1>Progress</h1>' +
               '<p class="page-head__desc">A quiet record of what you have practised in this browser. Best scores are kept per chapter; mixed and full-bank attempts are recorded separately.</p>' +
@@ -1277,6 +1349,8 @@
     if (!action) return;
     event.preventDefault();
 
+    if (action === 'toggle-theme') { toggleTheme(); return; }
+    if (action === 'toggle-explanation') { toggleExplanation(actionEl.dataset.id); return; }
     if (action === 'select-option') {
       selectOption(actionEl.dataset.letter);
       return;
@@ -1386,5 +1460,6 @@
   APP.addEventListener('input', onInput);
   window.addEventListener('hashchange', route);
 
+  updateThemeUI();
   route();
 })();
